@@ -17,7 +17,7 @@ Walk top-to-bottom. Each box has a **paste-in input** and a **verifiable expecte
 | `https://httpbin.org` | REST echo, auth, delays, status codes |
 | `https://countries.trevorblades.com/` | Public GraphQL |
 | `wss://echo.websocket.org` | WebSocket echo |
-| `wss://stream.binance.com:9443` | High-frequency WebSocket stream |
+| `wss://ws.coincap.io/prices?assets=bitcoin,ethereum` | High-frequency WS stream (US-friendly, no auth) |
 | `https://petstore3.swagger.io/api/v3/openapi.json` | OpenAPI 3.0 spec |
 | `https://petstore.swagger.io/v2/swagger.json` | Swagger 2.0 spec |
 | `https://self-signed.badssl.com/` | Self-signed cert (negative test) |
@@ -284,15 +284,17 @@ For each below: **Method**, **URL**, **Body** (if any), and **Status** must matc
 - [ ] Send `test` → echoed back
 
 ### 6g. High-frequency stream
-- [ ] **URL:** `wss://stream.binance.com:9443/ws/btcusdt@trade`
-- [ ] Connect → messages stream in continuously (typically 1–10 per second)
-- [ ] Each message is JSON containing keys `e`, `s`, `p`, `q`, `T` (event, symbol, price, qty, trade time)
-- [ ] After 30 seconds: UI is still responsive (you can scroll, switch tabs, type in another request)
+- [ ] **URL:** `wss://ws.coincap.io/prices?assets=bitcoin,ethereum,solana,cardano`
+- [ ] Connect → messages stream in continuously (typically 1–5 per second)
+- [ ] Each message is JSON, e.g. `{ "bitcoin": "67234.12", "ethereum": "3421.55" }` (asset → USD price string)
+- [ ] After 30 seconds: UI is still responsive (scroll, switch tabs, type elsewhere)
 - [ ] Pause auto-scroll → log stops scrolling but counter keeps incrementing
 - [ ] Disconnect → message flow stops immediately
 
+> **Fallback if CoinCap is down:** try `wss://stream.binance.com:9443/ws/btcusdt@trade` — works from non-US regions, may be geo-blocked in the US.
+
 ### 6h. Filtering
-- [ ] With the Binance stream running (or after), filter log for `"s":"BTCUSDT"` → all visible messages match
+- [ ] With the CoinCap stream running (or after), filter log for `bitcoin` → all visible messages contain a `bitcoin` field
 - [ ] Clear filter → all messages back
 - [ ] Export log (if supported) → file downloads, opens as valid JSON/text
 
