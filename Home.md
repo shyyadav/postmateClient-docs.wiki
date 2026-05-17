@@ -150,6 +150,84 @@ Create three environments with one variable each:
 
 ---
 
+## 5b. WebSocket
+
+**Test servers:**
+- `wss://echo.websocket.org` — echoes anything back
+- `wss://ws.postman-echo.com/raw` — same, Postman-hosted backup
+- `wss://stream.binance.com:9443/ws/btcusdt@trade` — live BTC trade stream (read-only, good for high-frequency message rendering)
+
+### 5b-i. Connect
+- [ ] New request → switch to **WebSocket** mode
+- [ ] **URL:** `wss://echo.websocket.org`
+- [ ] Click **Connect** → status flips to **Connected** (green/badge of some kind)
+- [ ] Connection log shows handshake (101 Switching Protocols, if exposed)
+
+### 5b-ii. Send & receive — text
+- [ ] **Message:** `hello postmate`
+- [ ] Send → outbound shown in log
+- [ ] Server echoes `hello postmate` back, marked as inbound
+- [ ] Inbound/outbound visually distinguishable (color, alignment, or icon)
+- [ ] Timestamps on every message
+
+### 5b-iii. Send JSON
+- [ ] **Message:**
+  ```json
+  { "type": "ping", "payload": { "id": 1, "ts": 1700000000 } }
+  ```
+- [ ] Echoed back; JSON pretty-prints in the log (not a single-line blob)
+- [ ] Toggle between raw / pretty view if offered
+
+### 5b-iv. Send binary (if supported)
+- [ ] Switch message type to binary → paste hex `48 65 6c 6c 6f` (= "Hello")
+- [ ] Server echoes 5 bytes back
+- [ ] Inbound shown as hex + ASCII preview
+
+### 5b-v. Custom headers on handshake
+- [ ] Disconnect, add headers:
+  - `X-Test-Source: postmate-qa`
+  - `Sec-WebSocket-Protocol: chat, superchat`
+- [ ] Reconnect → still 101, headers sent (verify in dev tools if possible)
+
+### 5b-vi. Query params in URL
+- [ ] **URL:** `wss://echo.websocket.org?token=abc123&room=lobby`
+- [ ] Connects; params survive the upgrade
+
+### 5b-vii. High-frequency stream
+- [ ] **URL:** `wss://stream.binance.com:9443/ws/btcusdt@trade`
+- [ ] Connect → messages arrive every few hundred ms
+- [ ] UI doesn't freeze; log auto-scrolls (and toggle to pause auto-scroll exists)
+- [ ] Message counter or rate indicator updates live
+- [ ] Stop / disconnect actually halts the stream
+
+### 5b-viii. Filtering & search
+- [ ] In a chatty stream, filter log for `"e":"trade"` or any substring → matching messages only
+- [ ] Clear filter → all messages visible again
+- [ ] Export log to file (JSON / text) if supported
+
+### 5b-ix. Reconnect behavior
+- [ ] While connected, drop Wi-Fi → status flips to **Disconnected** with a clear reason
+- [ ] Reconnect Wi-Fi → either auto-reconnects (if that's a feature) or one-click reconnect works
+- [ ] Manually disconnect → close frame sent, status reflects it
+
+### 5b-x. Variables in WS
+- [ ] Switch env to **dev**, set `ws_url = wss://echo.websocket.org`
+- [ ] Request URL: `{{ws_url}}`
+- [ ] Message body uses a var: `{ "user": "{{username}}" }` (from `users.csv` in section 9)
+- [ ] Connect + send → variable substituted on send
+
+### 5b-xi. Edge cases
+| Case | Input | Expected |
+|------|-------|----------|
+| Bad scheme | `http://echo.websocket.org` | Validation error or auto-corrects to ws/wss |
+| Unreachable | `wss://this-host-does-not-exist-12345.com` | Clear connection-failed error |
+| Self-signed | `wss://self-signed.badssl.com/` (if it has WS) | Cert error + option to allow |
+| Wrong port | `wss://echo.websocket.org:9999` | Timeout / refused, clear message |
+| Send before connect | Type message, hit send while disconnected | Either queued + sent on connect, or blocked with clear error — note which |
+| Huge message | 1 MB string | Sends without UI freeze |
+
+---
+
 ## 6. Pre-/Post-Request Scripts & Tests
 
 ### 6a. Pre-request script — set a timestamp
